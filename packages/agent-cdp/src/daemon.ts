@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   AgentCdpCommandDispatcher,
@@ -20,19 +21,10 @@ import { RozenitePlugin } from "./plugins/rozenite/index.js";
 import { createTargetProviders } from "./providers.js";
 import { RuntimeManager } from "./runtime/index.js";
 import { SessionManager } from "./session-manager.js";
+import { getDaemonInfoPath, getSocketPath, STATE_DIR } from "./daemon-paths.js";
 import type { DaemonInfo, IpcCommand, IpcResponse } from "./types.js";
 import { TraceManager } from "./trace/index.js";
 import { getPackageVersion } from "./version.js";
-
-const STATE_DIR = path.join(process.env.HOME || process.env.USERPROFILE || "/tmp", ".agent-cdp");
-
-function getSocketPath(): string {
-  return path.join(STATE_DIR, "daemon.sock");
-}
-
-function getDaemonInfoPath(): string {
-  return path.join(STATE_DIR, "daemon.json");
-}
 
 class Daemon {
   private readonly startedAt = Date.now();
@@ -96,7 +88,7 @@ class Daemon {
 
     let buildMtime: number | undefined;
     try {
-      buildMtime = fs.statSync(new URL(import.meta.url).pathname).mtimeMs;
+      buildMtime = fs.statSync(fileURLToPath(import.meta.url)).mtimeMs;
     } catch {}
 
     const info: DaemonInfo = {
@@ -172,7 +164,7 @@ class Daemon {
   }
 }
 
-if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file://").href) {
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const daemon = new Daemon();
   void daemon.start();
 }

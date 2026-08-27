@@ -2,19 +2,11 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
+import { getDaemonInfoPath, getSocketPath } from "./daemon-paths.js";
 import type { DaemonInfo, IpcCommand, IpcResponse } from "./types.js";
 import { getPackageVersion } from "./version.js";
-
-const STATE_DIR = path.join(process.env.HOME || process.env.USERPROFILE || "/tmp", ".agent-cdp");
-
-function getDaemonInfoPath(): string {
-  return path.join(STATE_DIR, "daemon.json");
-}
-
-function getSocketPath(): string {
-  return path.join(STATE_DIR, "daemon.sock");
-}
 
 export function readDaemonInfo(): DaemonInfo | null {
   try {
@@ -83,7 +75,7 @@ async function stopDaemonProcess(info: DaemonInfo): Promise<void> {
 async function startDaemon(): Promise<void> {
   cleanupDaemonState();
 
-  const daemonScript = path.join(path.dirname(new URL(import.meta.url).pathname), "daemon.js");
+  const daemonScript = path.join(path.dirname(fileURLToPath(import.meta.url)), "daemon.js");
   const child = spawn(process.execPath, [daemonScript], {
     detached: true,
     stdio: "ignore",
